@@ -1,0 +1,200 @@
+### Sanity check : les 3 collectivites du jeu de test
+GET http://localhost:8080/collectivities
+
+### Detail d'une collectivite, avec la liste de ses membres
+GET http://localhost:8080/collectivities/col-1
+
+### D - Soldes des comptes au 31/05/2026
+# col-3 attendu : CASH 60000, BANK-1 150000, BANK-2 95000, MOBILE 30000
+GET http://localhost:8080/collectivities/col-3/financialAccounts?at=2026-05-31
+
+### C - Transactions d'une periode
+GET http://localhost:8080/collectivities/col-3/transactions?from=2026-05-01&to=2026-05-31
+
+### C - Cotisations existantes
+GET http://localhost:8080/collectivities/col-1/membershipFees
+
+### G - Statistiques detaillees par membre
+GET http://localhost:8080/collectivities/col-2/statistics?from=2026-01-01&to=2026-05-31
+
+### H - Statistiques de la federation
+GET http://localhost:8080/collectivities/statistics?from=2026-01-01&to=2026-05-31
+
+### H - Meme requete en excluant janvier : isole les vrais nouveaux adherents
+GET http://localhost:8080/collectivities/statistics?from=2026-02-01&to=2026-05-31
+
+### A - Ouverture d'une collectivite
+# 10 membres fondateurs, les 4 postes specifiques pourvus, 5 membres existants
+# ayant au moins 6 mois d'anciennete au 01/07/2026.
+# La collectivite est creee SANS numero ni nom : ils sont attribues ensuite via J.
+POST http://localhost:8080/collectivities
+Content-Type: application/json
+
+[
+  {
+    "id": "col-4",
+    "city": "Toamasina",
+    "specialty": "Vanille",
+    "creationDate": "2026-07-01",
+    "foundingMembers": [
+      { "existingMemberId": "C3-M1", "position": "PRESIDENT" },
+      { "existingMemberId": "C3-M2", "position": "VICE_PRESIDENT" },
+      { "existingMemberId": "C3-M3", "position": "TREASURER" },
+      { "existingMemberId": "C3-M4", "position": "SECRETARY" },
+      { "existingMemberId": "C3-M5", "position": "CONFIRMED" },
+      { "lastName": "Rasoa", "firstName": "Hery", "birthDate": "1990-04-04", "gender": "F",
+        "address": "Lot 1 Toamasina", "job": "Planteur", "phone": "0340000011",
+        "email": "hery.rasoa@fed-agri.mg", "position": "CONFIRMED" },
+      { "lastName": "Rabe", "firstName": "Naina", "birthDate": "1991-05-05", "gender": "M",
+        "address": "Lot 2 Toamasina", "job": "Planteur", "phone": "0340000012",
+        "email": "naina.rabe@fed-agri.mg", "position": "CONFIRMED" },
+      { "lastName": "Raza", "firstName": "Tiana", "birthDate": "1992-06-06", "gender": "F",
+        "address": "Lot 3 Toamasina", "job": "Collecteur", "phone": "0340000013",
+        "email": "tiana.raza@fed-agri.mg", "position": "CONFIRMED" },
+      { "lastName": "Rand", "firstName": "Faly", "birthDate": "1993-07-07", "gender": "M",
+        "address": "Lot 4 Toamasina", "job": "Planteur", "phone": "0340000014",
+        "email": "faly.rand@fed-agri.mg", "position": "JUNIOR" },
+      { "lastName": "Rakoto", "firstName": "Mamy", "birthDate": "1994-08-08", "gender": "M",
+        "address": "Lot 5 Toamasina", "job": "Planteur", "phone": "0340000015",
+        "email": "mamy.rakoto@fed-agri.mg", "position": "JUNIOR" }
+    ]
+  }
+]
+
+### J - Attribution d'un numero et d'un nom (necessite la creation de col-4 ci-dessus)
+PUT http://localhost:8080/collectivities/col-4/informations
+Content-Type: application/json
+
+{
+  "number": 4,
+  "name": "Vary maitso"
+}
+
+### J - Tentative de modification : doit renvoyer 409
+PUT http://localhost:8080/collectivities/col-1/informations
+Content-Type: application/json
+
+{
+  "number": 99,
+  "name": "Mpanorina"
+}
+
+### B-2 - Admission acceptee : 2 parrains internes a col-1
+# Montant requis : 50 000 (adhesion) + 200 000 (cotisation annuelle active) = 250 000
+POST http://localhost:8080/members
+Content-Type: application/json
+
+[
+  {
+    "id": "C1-M20",
+    "collectivityId": "col-1",
+    "lastName": "Rakoto",
+    "firstName": "Jean",
+    "birthDate": "1995-07-12",
+    "gender": "M",
+    "address": "Lot IV K Ambatondrazaka",
+    "job": "Riziculteur",
+    "phone": "0340000001",
+    "email": "jean.rakoto@fed-agri.mg",
+    "joinDate": "2026-05-10",
+    "sponsors": [
+      { "memberId": "C1-M1", "relationship": "COLLEGUE" },
+      { "memberId": "C1-M2", "relationship": "FAMILLE" }
+    ],
+    "payments": [
+      {
+        "amount": 250000,
+        "accountId": "C1-A-CASH",
+        "method": "CASH",
+        "paymentDate": "2026-05-10"
+      }
+    ]
+  }
+]
+
+### B-2 - 4e cas du sujet : 0 parrain interne contre 2 externes, doit renvoyer 400
+POST http://localhost:8080/members
+Content-Type: application/json
+
+[
+  {
+    "collectivityId": "col-1",
+    "lastName": "Randria",
+    "firstName": "Paul",
+    "birthDate": "1993-02-02",
+    "gender": "M",
+    "address": "Lot V Antsirabe",
+    "job": "Apiculteur",
+    "phone": "0340000002",
+    "email": "paul.randria@fed-agri.mg",
+    "joinDate": "2026-05-10",
+    "sponsors": [
+      { "memberId": "C3-M1", "relationship": "AMI" },
+      { "memberId": "C3-M2", "relationship": "AMI" }
+    ],
+    "payments": [
+      { "amount": 250000, "accountId": "C1-A-CASH", "method": "CASH", "paymentDate": "2026-05-10" }
+    ]
+  }
+]
+
+### C - Paiement complementaire d'un membre existant
+POST http://localhost:8080/members/C1-M7/payments
+Content-Type: application/json
+
+[
+  {
+    "amount": 160000,
+    "accountId": "C1-A-MOBILE-1",
+    "method": "MOBILE_MONEY",
+    "paymentDate": "2026-05-20"
+  }
+]
+
+### E - Creation d'activites (bonus)
+POST http://localhost:8080/collectivities/col-1/activities
+Content-Type: application/json
+
+[
+  {
+    "id": "act-1",
+    "label": "Assemblee generale de mai",
+    "type": "GENERAL_ASSEMBLY",
+    "date": "2026-05-10",
+    "attendanceMandatory": true
+  },
+  {
+    "id": "act-2",
+    "label": "Formation des juniors",
+    "type": "JUNIOR_TRAINING",
+    "date": "2026-05-23",
+    "attendanceMandatory": true,
+    "targetPosition": "JUNIOR"
+  }
+]
+
+### F - Fiche de presence (bonus)
+POST http://localhost:8080/collectivities/col-1/activities/act-1/attendance
+Content-Type: application/json
+
+[
+  { "memberId": "C1-M1", "status": "PRESENT" },
+  { "memberId": "C1-M2", "status": "PRESENT" },
+  { "memberId": "C1-M3", "status": "ABSENT" },
+  { "memberId": "C1-M4", "status": "EXCUSED", "reason": "Deplacement professionnel" },
+  { "memberId": "C3-M1", "status": "PRESENT" }
+]
+
+### F - Rejouer la meme presence : doit renvoyer 409
+POST http://localhost:8080/collectivities/col-1/activities/act-1/attendance
+Content-Type: application/json
+
+[
+  { "memberId": "C1-M3", "status": "PRESENT" }
+]
+
+### F - Liste des presents
+GET http://localhost:8080/collectivities/col-1/activities/act-1/attendance?status=PRESENT
+
+### G - Les taux d'assiduite apparaissent une fois les presences saisies
+GET http://localhost:8080/collectivities/col-1/statistics?from=2026-05-01&to=2026-05-31

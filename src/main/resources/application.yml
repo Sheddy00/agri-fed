@@ -1,0 +1,39 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: agri-fed
+
+  # PostgreSQL. Creer au prealable la base : createdb agrifed (ou CREATE DATABASE agrifed;).
+  # Surchargeable par variables d'environnement : DB_HOST, DB_PORT, DB_NAME, DB_USER, DB_PASSWORD.
+  datasource:
+    url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/${DB_NAME:test_prog3}
+    driver-class-name: org.postgresql.Driver
+    username: ${DB_USER:postgres}
+    password: ${DB_PASSWORD:lifemaths11}
+
+  # Acces aux donnees en JDBC pur (JdbcTemplate), sans JPA/Hibernate.
+  # schema.sql recree le schema (DROP puis CREATE) et data.sql le repeuple a chaque demarrage.
+  sql:
+    init:
+      mode: always
+
+  jackson:
+    default-property-inclusion: always
+    serialization:
+      write-dates-as-timestamps: false
+
+# Regles metier parametrables (utile pour tester A sans devoir fournir 10 membres).
+agrifed:
+  collectivity:
+    min-members: 10
+    min-senior-members: 5
+    seniority-months: 6
+  membership:
+    admission-fee: 50000
+    min-sponsors: 2
+
+logging:
+  level:
+    mg.hei.prog3.agrifed: INFO
