@@ -38,18 +38,23 @@ public class FeeCalculator {
         }
 
         int count = 0;
-        int guard = 0;
-        LocalDate occurrence = fee.getEligibleSince();
-
-        while (!occurrence.isAfter(periodEnd) && guard++ < MAX_OCCURRENCES) {
-            LocalDate coverageEnd = nextOccurrence(fee.getFrequency(), occurrence);
+        LocalDate first = fee.getEligibleSince();
+        // Chaque occurrence est calculee depuis la date d'origine (first + k periodes) : enchainer
+        // plusMonths(1) ferait deriver une cotisation du 31 vers le 28, puis le 28 de chaque mois.
+        for (int k = 0; k < MAX_OCCURRENCES; k++) {
+            LocalDate occurrence = occurrence(fee.getFrequency(), first, k);
+            if (occurrence.isAfter(periodEnd)) {
+                break;
+            }
+            LocalDate coverageEnd = fee.getFrequency() == FeeFrequency.PUNCTUALLY
+                    ? occurrence.plusDays(1)
+                    : occurrence(fee.getFrequency(), first, k + 1);
             if (coverageEnd.isAfter(lowerBound)) {
                 count++;
             }
             if (fee.getFrequency() == FeeFrequency.PUNCTUALLY) {
                 break;
             }
-            occurrence = coverageEnd;
         }
         return count;
     }
@@ -63,11 +68,11 @@ public class FeeCalculator {
         return fee.getAmount().multiply(BigDecimal.valueOf(times));
     }
 
-    private LocalDate nextOccurrence(FeeFrequency frequency, LocalDate current) {
+    private LocalDate occurrence(FeeFrequency frequency, LocalDate first, int k) {
         return switch (frequency) {
-            case MONTHLY -> current.plusMonths(1);
-            case ANNUALLY -> current.plusYears(1);
-            case PUNCTUALLY -> current.plusDays(1);
+            case MONTHLY -> first.plusMonths(k);
+            case ANNUALLY -> first.plusYears(k);
+            case PUNCTUALLY -> first;
         };
     }
 }
