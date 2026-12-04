@@ -1,3 +1,11 @@
+@token = <coller ici le jeton renvoye par /auth/login>
+
+### Connexion administrateur : copier accessToken dans @token ci-dessous
+POST http://localhost:8080/auth/login
+Content-Type: application/json
+
+{ "username": "admin", "password": "<ADMIN_PASSWORD>" }
+
 ### Sanity check : les 3 collectivites du jeu de test
 GET http://localhost:8080/collectivities
 
@@ -28,6 +36,7 @@ GET http://localhost:8080/collectivities/statistics?from=2026-02-01&to=2026-05-3
 # ayant au moins 6 mois d'anciennete au 01/07/2026.
 # La collectivite est creee SANS numero ni nom : ils sont attribues ensuite via J.
 POST http://localhost:8080/collectivities
+Authorization: Bearer {{token}}
 Content-Type: application/json
 
 [
@@ -63,6 +72,7 @@ Content-Type: application/json
 
 ### J - Attribution d'un numero et d'un nom (necessite la creation de col-4 ci-dessus)
 PUT http://localhost:8080/collectivities/col-4/informations
+Authorization: Bearer {{token}}
 Content-Type: application/json
 
 {
@@ -72,6 +82,7 @@ Content-Type: application/json
 
 ### J - Tentative de modification : doit renvoyer 409
 PUT http://localhost:8080/collectivities/col-1/informations
+Authorization: Bearer {{token}}
 Content-Type: application/json
 
 {
@@ -82,6 +93,7 @@ Content-Type: application/json
 ### B-2 - Admission acceptee : 2 parrains internes a col-1
 # Montant requis : 50 000 (adhesion) + 200 000 (cotisation annuelle active) = 250 000
 POST http://localhost:8080/members
+Authorization: Bearer {{token}}
 Content-Type: application/json
 
 [
@@ -114,6 +126,7 @@ Content-Type: application/json
 
 ### B-2 - 4e cas du sujet : 0 parrain interne contre 2 externes, doit renvoyer 400
 POST http://localhost:8080/members
+Authorization: Bearer {{token}}
 Content-Type: application/json
 
 [
@@ -140,6 +153,7 @@ Content-Type: application/json
 
 ### C - Paiement complementaire d'un membre existant
 POST http://localhost:8080/members/C1-M7/payments
+Authorization: Bearer {{token}}
 Content-Type: application/json
 
 [
@@ -153,6 +167,7 @@ Content-Type: application/json
 
 ### E - Creation d'activites (bonus)
 POST http://localhost:8080/collectivities/col-1/activities
+Authorization: Bearer {{token}}
 Content-Type: application/json
 
 [
@@ -175,6 +190,7 @@ Content-Type: application/json
 
 ### F - Fiche de presence (bonus)
 POST http://localhost:8080/collectivities/col-1/activities/act-1/attendance
+Authorization: Bearer {{token}}
 Content-Type: application/json
 
 [
@@ -187,6 +203,7 @@ Content-Type: application/json
 
 ### F - Rejouer la meme presence : doit renvoyer 409
 POST http://localhost:8080/collectivities/col-1/activities/act-1/attendance
+Authorization: Bearer {{token}}
 Content-Type: application/json
 
 [
