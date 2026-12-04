@@ -1,3 +1,5 @@
+-- Jeu de donnees de demonstration (situation au 6 mai 2026).
+
 -- =====================================================================
 -- Jeu de donnees d'evaluation du jeudi 6 mai 2026
 -- Genere automatiquement : ne pas editer a la main sans raison.

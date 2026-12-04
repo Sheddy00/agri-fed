@@ -1,19 +1,4 @@
--- =====================================================================
--- Schema PostgreSQL, execute via spring.sql.init (JDBC pur, sans Hibernate).
--- Recree entierement le schema a chaque demarrage (equivalent du ddl-auto:
--- create-drop utilise auparavant par JPA), puis data.sql le repeuple.
--- =====================================================================
-
-DROP TABLE IF EXISTS attendances CASCADE;
-DROP TABLE IF EXISTS activities CASCADE;
-DROP TABLE IF EXISTS financial_transactions CASCADE;
-DROP TABLE IF EXISTS payments CASCADE;
-DROP TABLE IF EXISTS sponsorships CASCADE;
-DROP TABLE IF EXISTS financial_accounts CASCADE;
-DROP TABLE IF EXISTS membership_fees CASCADE;
-DROP TABLE IF EXISTS memberships CASCADE;
-DROP TABLE IF EXISTS members CASCADE;
-DROP TABLE IF EXISTS collectivities CASCADE;
+-- Schema de la federation (JDBC pur, sans Hibernate).
 
 CREATE TABLE collectivities (
     id            VARCHAR(64) PRIMARY KEY,

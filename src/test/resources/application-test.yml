@@ -1,0 +1,16 @@
+# Tests d'integration : base PostgreSQL dediee, remise a zero (clean + migrate) a chaque lancement.
+# Variables attendues : DB_URL ou DB_HOST/DB_PORT/DB_NAME, DB_USER, DB_PASSWORD (voir README).
+spring:
+  flyway:
+    clean-disabled: false
+
+app:
+  jwt:
+    secret: test-secret-for-integration-tests-only-0123456789
+  bootstrap:
+    admin:
+      username: admin
+      password: admin-test-password
+    demo:
+      username: demo
+      password: demo-test-password

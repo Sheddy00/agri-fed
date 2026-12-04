@@ -1,24 +1,76 @@
 # Fédération de collectivités agricoles — PROG3
 
-Implémentation Spring Boot du TD final PROG3 (fonctionnalités A, B‑2, C, D, G, H, J,
-plus les bonus E et F).
+API REST d'une fédération de collectivités agricoles (TD final PROG3) : ouverture de
+collectivités, admission des membres avec parrainage, cotisations, paiements, trésorerie,
+statistiques, activités et assiduité (fonctionnalités A, B‑2, C, D, G, H, J, plus les
+bonus E et F).
+
+**Stack :** Java 21, Spring Boot 4.1, JDBC pur (`JdbcTemplate`), PostgreSQL, Flyway,
+Spring Security (JWT HS256), JUnit 5, Docker, GitHub Actions.
 
 ## Lancer le projet
 
-Prérequis : JDK 17 ou plus, Maven 3.8+, une instance PostgreSQL accessible.
+Prérequis : JDK 21 et une instance PostgreSQL (Maven est fourni par `./mvnw`).
 
 ```bash
 createdb agrifed
-mvn spring-boot:run
+export DB_NAME=agrifed DB_USER=postgres DB_PASSWORD=<mot de passe>
+export JWT_SECRET=$(openssl rand -base64 48)
+export ADMIN_USERNAME=admin ADMIN_PASSWORD=<mot de passe admin>
+export DEMO_USERNAME=demo DEMO_PASSWORD=<mot de passe démo>
+./mvnw spring-boot:run
 ```
 
-L'API écoute sur `http://localhost:8080`. Le schéma (`src/main/resources/schema.sql`)
-est recréé (`DROP` puis `CREATE`) et repeuplé (`src/main/resources/data.sql`, jeu de
-test du 6 mai 2026) à chaque démarrage.
+L'API écoute sur `http://localhost:8080` (ou `PORT`). Au premier démarrage, Flyway
+crée le schéma et charge le jeu de démonstration du 6 mai 2026
+(`src/main/resources/db/migration`). Les données sont ensuite conservées d'un
+démarrage à l'autre.
 
-Connexion par défaut : `jdbc:postgresql://localhost:5432/agrifed`, utilisateur/mot de
-passe `postgres`/`postgres`. Surchargeable par variables d'environnement :
-`DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD`.
+### Variables d'environnement
+
+| Variable | Rôle |
+|---|---|
+| `DB_URL` | URL JDBC complète (prioritaire, ex. Neon : `jdbc:postgresql://…/agrifed?sslmode=require`) |
+| `DB_HOST`, `DB_PORT`, `DB_NAME` | sinon : `localhost`, `5432`, `agrifed` |
+| `DB_USER`, `DB_PASSWORD` | identifiants PostgreSQL (aucun mot de passe par défaut) |
+| `JWT_SECRET` | clé HMAC d'au moins 32 octets, **obligatoire** |
+| `JWT_TTL` | durée de vie d'un jeton (défaut `PT8H`) |
+| `ADMIN_USERNAME`, `ADMIN_PASSWORD` | compte administrateur créé au démarrage s'il n'existe pas |
+| `DEMO_USERNAME`, `DEMO_PASSWORD` | compte de démonstration en lecture seule (rôle `VIEWER`) |
+| `CORS_ALLOWED_ORIGINS` | origines autorisées, séparées par des virgules (défaut `http://localhost:5173`) |
+| `PORT` | port HTTP (défaut `8080`) |
+
+### Sécurité
+
+- Toutes les lectures (`GET`) sont publiques.
+- `POST /auth/login` renvoie un jeton JWT ; `GET /auth/me` renvoie l'utilisateur connecté.
+- Toute écriture (`POST`, `PUT`) exige `Authorization: Bearer <jeton>` d'un compte `ADMIN`.
+  Sans jeton : `401` ; avec le compte de démonstration : `403`.
+- Les mots de passe sont hachés en BCrypt ; les erreurs sortent toutes au même format
+  JSON, sans détail interne.
+
+### Tests
+
+```bash
+createdb agrifed_test
+DB_NAME=agrifed_test DB_PASSWORD=<mot de passe> ./mvnw verify
+```
+
+Tests unitaires du calcul des cotisations, et tests d'intégration de bout en bout sur
+PostgreSQL (statistiques attendues, soldes, droits d'accès, erreurs 4xx). La base de
+test est vidée puis migrée à chaque lancement : ne pas pointer vers une base utile.
+
+### Déploiement
+
+- `Dockerfile` multi-étapes (JDK 21 pour construire, JRE 21 pour exécuter, utilisateur
+  non root). Santé : `GET /actuator/health`.
+- La CI GitHub Actions (`.github/workflows/ci.yml`) lance les tests sur un service
+  PostgreSQL, construit l'image Docker, puis déclenche le déploiement Render via le
+  secret `RENDER_DEPLOY_HOOK_URL` à chaque push sur `main`.
+- Flux Git : le travail se fait sur `dev` ; `main` ne reçoit que des pull requests
+  venant de `dev`, après passage de la CI (pas de push direct sur `main`).
+- Base conseillée : PostgreSQL managé gratuit (Neon), renseigné via `DB_URL`,
+  `DB_USER`, `DB_PASSWORD`.
 
 **Accès aux données.** Le projet n'utilise pas JPA/Hibernate : chaque repository
 (`src/main/java/.../repository`) est écrit en JDBC pur au moyen de `JdbcTemplate` /
@@ -33,6 +85,8 @@ ont besoin (ex. `RestMapper.toRest(Attendance, Member)`).
 
 | Méthode | Chemin | Fonctionnalité |
 |---|---|---|
+| POST | `/auth/login` | connexion, renvoie un JWT |
+| GET | `/auth/me` | utilisateur connecté |
 | POST | `/collectivities` | A — ouverture d'une collectivité |
 | GET | `/collectivities` | liste |
 | GET | `/collectivities/{id}` | détail, avec `members` |
@@ -51,7 +105,7 @@ ont besoin (ex. `RestMapper.toRest(Attendance, Member)`).
 | POST | `/collectivities/{id}/activities/{activityId}/attendance` | F (bonus) |
 | GET | `/collectivities/{id}/activities/{activityId}/attendance` | F (bonus) |
 
-Les POST acceptent tous une **liste** et renvoient `201`.
+Les POST métier acceptent tous une **liste** et renvoient `201`.
 
 ## Décisions de modélisation
 
@@ -129,6 +183,6 @@ agrifed:
 
 ## Statut
 
-Compile (`mvn clean compile`) et a été vérifié bout en bout sur une base PostgreSQL
-réelle (lecture, écriture, contraintes 409, jeu de test du 6 mai) : les résultats de
-la section précédente sont reproduits à l'identique.
+Vérifié de bout en bout sur PostgreSQL : les 19 scénarios de `requests.http` donnent
+les codes attendus (201, 200, 400, 409) et les statistiques de la section précédente
+sont reproduites à l'identique, y compris par les tests automatisés.
