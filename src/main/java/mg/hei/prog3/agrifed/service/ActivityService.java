@@ -71,6 +71,10 @@ public class ActivityService {
             }
             String id = (rest.id() == null || rest.id().isBlank()) ? UUID.randomUUID().toString() : rest.id();
             Activity activity = activityRepository.findById(id).orElseGet(Activity::new);
+            if (activity.getCollectivityId() != null && !activity.getCollectivityId().equals(collectivity.getId())) {
+                throw new ConflictException("L'activite " + id + " appartient a la collectivite "
+                        + activity.getCollectivityId() + " et ne peut pas etre deplacee.");
+            }
             activity.setId(id);
             activity.setCollectivityId(collectivity.getId());
             activity.setLabel(rest.label());

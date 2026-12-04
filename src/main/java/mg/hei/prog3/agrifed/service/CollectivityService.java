@@ -291,6 +291,10 @@ public class CollectivityService {
             }
             String id = (rest.id() == null || rest.id().isBlank()) ? UUID.randomUUID().toString() : rest.id();
             MembershipFee fee = feeRepository.findById(id).orElseGet(MembershipFee::new);
+            if (fee.getCollectivityId() != null && !fee.getCollectivityId().equals(collectivity.getId())) {
+                throw new ConflictException("La cotisation " + id + " appartient a la collectivite "
+                        + fee.getCollectivityId() + " et ne peut pas etre deplacee.");
+            }
             fee.setId(id);
             fee.setCollectivityId(collectivity.getId());
             fee.setLabel(rest.label());
